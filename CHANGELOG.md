@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.8.0 - UNRELEASED
+
+- Add suport for Fenix 8 Pro.
+- Add suport for Venu 4 41mm and 45mm.
+
 ## 2.7.0 - 2025-06-24
 
 - Add support for Venu X1.
