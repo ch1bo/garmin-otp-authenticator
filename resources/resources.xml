@@ -44,6 +44,7 @@
     <property id="addName" type="string"></property>
     <property id="addKey" type="string"></property>
     <property id="exportData" type="string"></property>
+    <property id="pinEnabled" type="boolean">false</property>
   </properties>
 
   <settings>
@@ -77,6 +78,9 @@
     <setting propertyKey="@Properties.exportData" title="@Strings.exportData">
       <settingConfig type="alphaNumeric" />
     </setting>
+    <setting propertyKey="@Properties.pinEnabled" title="@Strings.pinEnabled">
+      <settingConfig type="boolean" />
+    </setting>
   </settings>
 
   <string id="appName">OTP Authenticator</string>
@@ -95,4 +99,5 @@
   <string id="CounterBasedProvider">Counter based</string>
   <string id="SteamGuardProvider">Steam guard</string>
   <string id="exportData">Exported data</string>
+  <string id="pinEnabled">Require PIN on launch</string>
 </resources>

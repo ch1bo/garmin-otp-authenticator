@@ -1,3 +1,4 @@
+import Toybox.Lang;
 import Toybox.WatchUi;
 
 class MainMenu extends WatchUi.Menu2 {
@@ -10,13 +11,21 @@ class MainMenu extends WatchUi.Menu2 {
     addItem(new MenuItem("Delete all", null, :delete_all, null));
     addItem(new MenuItem("Export to settings", null, :export_providers, null));
     addItem(new MenuItem("Import from settings", null, :import_providers, null));
-    // TODO: configure pin here
+    addItem(new MenuItem("Set PIN", null, :set_pin, null));
   }
 }
 
 class MainMenuDelegate extends WatchUi.Menu2InputDelegate {
   function initialize() {
     WatchUi.Menu2InputDelegate.initialize();
+  }
+
+  function onPinSet(pin as String) as Void {
+    setPin(pin);
+    Device.infoToast("PIN set");
+  }
+
+  function onPinSetupCancelled() as Void {
   }
 
   function onSelect(item) {
@@ -50,6 +59,9 @@ class MainMenuDelegate extends WatchUi.Menu2InputDelegate {
           item.setSubLabel("Nothing to import");
         }
       }
+      return;
+    case :set_pin:
+      PinPicker.start(true, method(:onPinSet), method(:onPinSetupCancelled));
       return;
     }
   }
