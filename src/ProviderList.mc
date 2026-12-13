@@ -9,10 +9,12 @@ class ProviderList extends WatchUi.Menu2 {
   function initialize() {
     var h = System.getDeviceSettings().screenHeight;
     logf(DEBUG, "ProviderList initialize dc height $1$", [h]);
-    WatchUi.Menu2.initialize({
-      :title => "OTP Providers",
-      :dividerType => DIVIDER_TYPE_ICON // Ignored on CIQ < 5.0.1
-    });
+    var options = { :title => "OTP Providers" };
+    // The constant does not exist on CIQ < 5.0.1 (e.g. fr55) and would crash
+    if (WatchUi.Menu2 has :DIVIDER_TYPE_ICON) {
+      options[:dividerType] = DIVIDER_TYPE_ICON;
+    }
+    WatchUi.Menu2.initialize(options);
     timer_ = new Timer.Timer();
   }
 

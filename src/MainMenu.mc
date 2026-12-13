@@ -1,10 +1,13 @@
+import Toybox.Lang;
 import Toybox.WatchUi;
 
 class MainMenu extends WatchUi.Menu2 {
   function initialize() {
     Menu2.initialize({ :title => "Configure" });
     addItem(new MenuItem("New provider", null, :new_provider, null));
-    if (!(WatchUi has :ActionMenu)) {
+    // Devices without a usable action menu need edit/delete entries here
+    if (!hasActionMenu() && _providers.size() > 0) {
+      addItem(new MenuItem("Edit provider", null, :edit_provider, null));
       addItem(new MenuItem("Delete provider", null, :delete_provider, null));
     }
     addItem(new MenuItem("Delete all", null, :delete_all, null));
@@ -24,6 +27,13 @@ class MainMenuDelegate extends WatchUi.Menu2InputDelegate {
     case :new_provider:
       var menu = new ProviderMenu("New provider", null);
       WatchUi.pushView(menu, new ProviderMenuDelegate(menu, null), WatchUi.SLIDE_LEFT);
+      return;
+    case :edit_provider:
+      var editMenu = new WatchUi.Menu2({ :title => "Edit" });
+      for (var i = 0; i < _providers.size(); i++) {
+        editMenu.addItem(new WatchUi.MenuItem(_providers[i].name_, null, i, null));
+      }
+      WatchUi.pushView(editMenu, new EditMenuDelegate(), WatchUi.SLIDE_LEFT);
       return;
     case :delete_provider:
       var deleteMenu = new WatchUi.Menu2({ :title => "Delete" });
@@ -59,6 +69,20 @@ class MainMenuDelegate extends WatchUi.Menu2InputDelegate {
   }
 }
 
+class EditMenuDelegate extends WatchUi.Menu2InputDelegate {
+  function initialize() {
+    WatchUi.Menu2InputDelegate.initialize();
+  }
+
+  function onSelect(item) {
+    var index = item.getId() as Number;
+    logf(DEBUG, "EditMenuDelegate onSelect $1$", [index]);
+    var menu = new ProviderMenu("Edit provider", index);
+    // Replace the selection list, so "Done" returns to the configure menu
+    WatchUi.switchToView(menu, new ProviderMenuDelegate(menu, index), WatchUi.SLIDE_LEFT);
+  }
+}
+
 class DeleteMenuDelegate extends WatchUi.Menu2InputDelegate {
   function initialize() {
     WatchUi.Menu2InputDelegate.initialize();
@@ -68,9 +92,10 @@ class DeleteMenuDelegate extends WatchUi.Menu2InputDelegate {
     log(DEBUG, "DeleteMenuDelegate onSelect");
     var provider = item.getId() as Provider;
     logf(DEBUG, "Deleting $1$", [provider.name_]);
-    WatchUi.pushView(new WatchUi.Confirmation("Delete " + provider.name_ + "?"),
-                      new DeleteConfirmationDelegate(provider),
-                      WatchUi.SLIDE_LEFT);
+    // Replace the selection list, so it does not show deleted entries afterwards
+    WatchUi.switchToView(new WatchUi.Confirmation("Delete " + provider.name_ + "?"),
+                         new DeleteConfirmationDelegate(provider),
+                         WatchUi.SLIDE_LEFT);
   }
 }
 
