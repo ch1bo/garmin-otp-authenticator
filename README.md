@@ -157,6 +157,18 @@ cached already.
 [Full list](https://developer.garmin.com/connect-iq/compatible-devices/) of
 devices and their capabilities
 
+### Todo
+
+- [x] Replace docker with a nix dev shell running a patched SDK, managed with
+  `connect-iq-sdk-manager`
+- [x] Start the simulator in the background (`connectiq`) or without a display
+  (`ciq-headless`)
+- [x] Let `make test` fail on failing tests
+- [x] GitHub CI running unit tests on representative devices and building for
+  all devices
+- [ ] Convert the `Makefile` and `test-all.sh` to a justfile, with a dev shell
+  hook presenting the most important commands
+
 ## License
 
 The source code for garmin-otp-authenticator is released under the [Mozilla Public License Version 2.0](http://www.mozilla.org/MPL/).
