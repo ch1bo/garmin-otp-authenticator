@@ -3,10 +3,8 @@ signing-key.der
 
 # Local garmin files (SDKs etc.)
 .Garmin/
+/.connect-iq-sdk-manager/
 /bin/
-
-# Docker related
-.bash_history
 
 # Eclipse stuff (occasionally in use)
 .classpath

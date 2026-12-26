@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Run unit tests and start the app for manual testing on a few interesting
+# devices. Set TEST_ONLY=1 to only run the unit tests (as on CI).
 set -e
 
 # A few interesting devices to test
@@ -15,5 +17,7 @@ DEVICES=(
 
 for d in ${DEVICES[@]}; do
   make test DEVICE=${d}
-  make start DEVICE=${d}
+  if [ "${TEST_ONLY:-0}" != 1 ]; then
+    make start DEVICE=${d}
+  fi
 done

@@ -92,25 +92,39 @@ requirement).
 
 ## Development
 
-Due to very old libraries used in the Garmin SDK, notably in the simulator,
-modern Linux distributions and especially NixOS is hard to support. Thus, the
-current "best" practice is to use an Ubuntu docker image like [this
-one](https://github.com/kalemena/docker-connectiq), onto which I only needed to
-add `make` to get a docker image for my workflow:
+The development environment is a [nix](https://nixos.org) dev shell, entered
+with `nix develop` or automatically using [direnv](https://direnv.net). It
+provides `make` and wrappers for the Connect IQ SDK tools (`monkeyc`,
+`monkeydo`, `simulator`, ...).
+
+The SDK and device files themselves are not part of the dev shell, as
+downloading them requires accepting Garmin's license agreement and (for
+devices) a Garmin account. They are kept in `.Garmin/` of the working
+directory if it exists, or `~/.Garmin` otherwise, and can be managed with
+`connect-iq-sdk-manager`:
 
 ```
-docker build . -t connectiq
-./run-in-docker.sh
-developer@c2efd41df61f$ make start
+connect-iq-sdk-manager agreement accept
+connect-iq-sdk-manager login
+connect-iq-sdk-manager sdk set 8.2.3
+connect-iq-sdk-manager device download --manifest manifest.xml --include-fonts
 ```
 
-The docker container uses the SDKs and Device files from the `.Garmin/` working
-directory. To check for new and download SDK packages, launch `sdkmanager` from
-within the docker container. Also, for some tasks the Garmin IDE is helpful,
-available in the `eclipse` of the docker container.
+The tools use the current SDK as set above, or the one at `CIQ_SDK=<path>`.
 
-While a default device is defined in `Makefile`, one can select the device to
-run tests for or start the simulator on with `DEVICE=<device name in manifest>`.
+Then, `make start` runs the app on the simulator (started in the background if
+not running already) and `make test` runs the unit tests. While a default
+device is defined in `Makefile`, one can select the device with
+`DEVICE=<device name in manifest>`.
+
+To run without a display, e.g. on CI, `ciq-headless` runs a command with a
+virtual X display, e.g. `ciq-headless make test`. Use `xdotool` and `import
+-window root screenshot.png` to interact with the simulator there.
+
+The SDK is made for Ubuntu and uses libraries not available in nixpkgs anymore.
+Hence, its native executables are patched on first use into
+`~/.cache/ciq-nix/`, see [nix/ciq.sh](nix/ciq.sh) for details. As a
+consequence, OAuth and web requests do not work in the simulator.
 
 ### Testing
 
@@ -131,9 +145,14 @@ or representative:
 - `venusq2m`: rectangular shape
 - `instinct2`: semi-octagon shape with subscreen, black-white screen
 
-To run all of these in sequence, use `./run-in-docker.sh ./test-all.sh`. To
-advance from one device to the next in the manual test, the widget must stop
-gracefully, e.g. using the back button.
+To run all of these in sequence, use `./test-all.sh`. To advance from one device
+to the next in the manual test, the widget must stop gracefully, e.g. using the
+back button.
+
+On GitHub, unit tests run on these devices and the app is built for all
+devices on pushes to master and pull requests. Downloading the SDK and devices
+requires the `GARMIN_USERNAME` and `GARMIN_PASSWORD` secrets, unless they are
+cached already.
 
 [Full list](https://developer.garmin.com/connect-iq/compatible-devices/) of
 devices and their capabilities

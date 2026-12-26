@@ -1,5 +1,6 @@
 MANIFEST ?= manifest.xml
-RESOURCES ?= $(wildcard resources/**/*)
+JUNGLE ?= monkey.jungle
+RESOURCES ?= $(wildcard resources*/* nopersonality/*)
 SOURCES ?= $(wildcard src/*.mc)
 TESTS ?= $(wildcard test/*.mc)
 KEY ?= signing-key.der
@@ -10,29 +11,35 @@ DEVICE ?= fenix847mm
 .PHONY: build
 build: build/authenticator_$(DEVICE).prg
 
+# Run the app on the simulator, starting it if needed (see 'connectiq')
+.PHONY: start
 start: build/authenticator_$(DEVICE).prg
-	ps -C simulator || simulator & \
-	monkeydo build/authenticator_$(DEVICE).prg $(DEVICE)
+	connectiq
+	monkeydo $< $(DEVICE)
 
+# Run the unit tests on the simulator, failing if not all tests passed
 .PHONY: test
 test: build/authenticator_$(DEVICE)_test.prg
-	ps -C simulator || simulator & \
-	monkeydo build/authenticator_$(DEVICE)_test.prg $(DEVICE) -t $(TEST_ARGS)
+	connectiq
+	monkeydo $< $(DEVICE) -t $(TEST_ARGS) | tee build/test_$(DEVICE).log
+	grep -q '^PASSED' build/test_$(DEVICE).log
 
 GIT_VERSION=$(shell git describe HEAD --always)
+.PHONY: release
 release: build/authenticator-$(GIT_VERSION).iq
 
-%.prg: $(KEY) $(MANIFEST) $(RESOURCES) $(SOURCES)
-	monkeyc $(MONKEYC_OPTS) -o $@ -w -y $(KEY) -f $(PWD)/monkey.jungle -d $(DEVICE)
+%.prg: $(KEY) $(MANIFEST) $(JUNGLE) $(RESOURCES) $(SOURCES)
+	monkeyc $(MONKEYC_OPTS) -o $@ -w -y $(KEY) -f $(CURDIR)/$(JUNGLE) -d $(DEVICE)
 
-%_test.prg: $(KEY) $(MANIFEST) $(RESOURCES) $(SOURCES) $(TESTS)
-	monkeyc $(MONKEYC_OPTS) -o $@ -w -y $(KEY) -f $(PWD)/monkey.jungle --unit-test -d $(DEVICE)
+%_test.prg: $(KEY) $(MANIFEST) $(JUNGLE) $(RESOURCES) $(SOURCES) $(TESTS)
+	monkeyc $(MONKEYC_OPTS) -o $@ -w -y $(KEY) -f $(CURDIR)/$(JUNGLE) --unit-test -d $(DEVICE)
 
-%_release.prg: $(KEY) $(MANIFEST) $(RESOURCES) $(SOURCES)
-	monkeyc $(MONKEYC_OPTS) -o $@ -w -r -y $(KEY) -f $(PWD)/monkey.jungle -d $(DEVICE)
+%_release.prg: $(KEY) $(MANIFEST) $(JUNGLE) $(RESOURCES) $(SOURCES)
+	monkeyc $(MONKEYC_OPTS) -o $@ -w -r -y $(KEY) -f $(CURDIR)/$(JUNGLE) -d $(DEVICE)
 
-%.iq: $(KEY) $(MANIFEST) $(RESOURCES) $(SOURCES)
-	monkeyc $(MONKEYC_OPTS) -o $@ -e -w -r -y $(KEY) -f $(PWD)/monkey.jungle
+%.iq: $(KEY) $(MANIFEST) $(JUNGLE) $(RESOURCES) $(SOURCES)
+	monkeyc $(MONKEYC_OPTS) -o $@ -e -w -r -y $(KEY) -f $(CURDIR)/$(JUNGLE)
 
+.PHONY: clean
 clean:
 	rm -rf build/
