@@ -94,31 +94,33 @@ requirement).
 
 The development environment is a [nix](https://nixos.org) dev shell, entered
 with `nix develop` or automatically using [direnv](https://direnv.net). It
-provides `make` and wrappers for the Connect IQ SDK tools (`monkeyc`,
-`monkeydo`, `simulator`, ...).
+provides [just](https://just.systems) to run the most important commands, which
+are listed when entering the dev shell or running `just`, and wrappers for the
+Connect IQ SDK tools (`monkeyc`, `monkeydo`, `simulator`, ...).
 
 The SDK and device files themselves are not part of the dev shell, as
 downloading them requires accepting Garmin's license agreement and (for
 devices) a Garmin account. They are kept in `.Garmin/` of the working
-directory if it exists, or `~/.Garmin` otherwise, and can be managed with
-`connect-iq-sdk-manager`:
+directory if it exists, or `~/.Garmin` otherwise, and are managed with
+`connect-iq-sdk-manager`. To accept the license agreement, log in and download
+the SDK version used on CI and the devices in `manifest.xml`, run:
 
 ```
-connect-iq-sdk-manager agreement accept
-connect-iq-sdk-manager login
-connect-iq-sdk-manager sdk set 8.2.3
-connect-iq-sdk-manager device download --manifest manifest.xml --include-fonts
+just setup
 ```
 
-The tools use the current SDK as set above, or the one at `CIQ_SDK=<path>`.
+Logging in uses a browser, or `GARMIN_USERNAME` and `GARMIN_PASSWORD` if set.
+After changes to `manifest.xml`, `just devices` downloads new devices. The
+tools use the current SDK as set by `connect-iq-sdk-manager sdk set <version>`,
+or the one at `CIQ_SDK=<path>`.
 
-Then, `make start` runs the app on the simulator (started in the background if
-not running already) and `make test` runs the unit tests. While a default
-device is defined in `Makefile`, one can select the device with
+Then, `just start` runs the app on the simulator (started in the background if
+not running already) and `just test` runs the unit tests. Both use a default
+device, which can be changed per command, e.g. `just test venu3`, or with
 `DEVICE=<device name in manifest>`.
 
 To run without a display, e.g. on CI, `ciq-headless` runs a command with a
-virtual X display, e.g. `ciq-headless make test`. Use `xdotool` and `import
+virtual X display, e.g. `ciq-headless just test`. Use `xdotool` and `import
 -window root screenshot.png` to interact with the simulator there.
 
 The SDK is made for Ubuntu and uses libraries not available in nixpkgs anymore.
@@ -128,8 +130,8 @@ consequence, OAuth and web requests do not work in the simulator.
 
 ### Testing
 
-The codebase contains tests about the logic which can be run with `make test`,
-while the interface needs to be tested manually with the simulator using `make
+The codebase contains tests about the logic which can be run with `just test`,
+while the interface needs to be tested manually with the simulator using `just
 start`.
 
 Testing with all supported devices on every change is obviously infeasible, but
@@ -145,9 +147,9 @@ or representative:
 - `venusq2m`: rectangular shape
 - `instinct2`: semi-octagon shape with subscreen, black-white screen
 
-To run all of these in sequence, use `./test-all.sh`. To advance from one device
-to the next in the manual test, the widget must stop gracefully, e.g. using the
-back button.
+To run the unit tests on all of these, use `just test-all`, and `just start-all`
+to test them manually in sequence. To advance from one device to the next in
+the manual test, the widget must stop gracefully, e.g. using the back button.
 
 On GitHub, unit tests run on these devices and the app is built for all
 devices on pushes to master and pull requests. Downloading the SDK and devices
@@ -166,7 +168,7 @@ devices and their capabilities
 - [x] Let `make test` fail on failing tests
 - [x] GitHub CI running unit tests on representative devices and building for
   all devices
-- [ ] Convert the `Makefile` and `test-all.sh` to a justfile, with a dev shell
+- [x] Convert the `Makefile` and `test-all.sh` to a justfile, with a dev shell
   hook presenting the most important commands
 
 ## License

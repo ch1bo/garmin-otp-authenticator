@@ -206,7 +206,7 @@ start_simulator() {
   mkdir -p "$RUN_DIR"
   log="$RUN_DIR/simulator${DISPLAY:-}.log"
   echo "ciq: starting simulator on display ${DISPLAY:-<none>}, logging to $log" >&2
-  # New session to keep running when e.g. make gets interrupted
+  # New session to keep running when e.g. just gets interrupted
   setsid "$(readlink -f "${BASH_SOURCE[0]}")" simulator >"$log" 2>&1 </dev/null &
   pid=$!
   for _ in $(seq 300); do

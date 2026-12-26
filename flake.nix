@@ -20,7 +20,7 @@
         packages = [
           connectiq.ciq-tools
           connectiq.connect-iq-sdk-manager
-          pkgs.gnumake
+          pkgs.just
           # Interact with the simulator, e.g. on a ciq-headless display
           pkgs.xdotool
           pkgs.imagemagick
@@ -29,6 +29,10 @@
           # Use SDKs and devices from a project-local .Garmin/, if present
           if [ -d "$PWD/.Garmin" ]; then
             export CIQ_USER_HOME="$PWD"
+          fi
+          # Welcome banner with the most important commands, see justfile
+          if [ -z "''${CI:-}" ] && [ -f "$PWD/justfile" ]; then
+            just >&2
           fi
         '';
       };
