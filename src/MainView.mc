@@ -239,7 +239,7 @@ class MainViewDelegate extends WatchUi.BehaviorDelegate {
   function onSelect() {
     log(DEBUG, "MainView onSelect");
     // Menu for devices without action menu / glance
-    if (!(WatchUi has :ActionMenu)) {
+    if (!hasActionMenu()) {
       if (_providers.size() == 0) {
         var menu = new ProviderMenu("New provider", null);
         WatchUi.pushView(menu, new ProviderMenuDelegate(menu, null), WatchUi.SLIDE_LEFT);
@@ -311,8 +311,15 @@ class MainViewDelegate extends WatchUi.BehaviorDelegate {
   }
 }
 
+//! Whether the action menu can actually be opened on this device. Some devices
+//! (e.g. fr55) report WatchUi.ActionMenu, but have no button or touch area to
+//! open it, which would leave edit/delete unreachable.
+function hasActionMenu() as Lang.Boolean {
+  return (WatchUi has :ActionMenu) && (Rez has :Styles && Rez.Styles has :system_input__action_menu);
+}
+
 function isActionButton(button as WatchUi.Key) as Lang.Boolean {
-  return Rez.Styles has :system_input__action_menu &&
+  return Rez has :Styles && Rez.Styles has :system_input__action_menu &&
     Rez.Styles.system_input__action_menu has :button &&
     button == Rez.Styles.system_input__action_menu.button;
 }
@@ -324,7 +331,7 @@ function isActionButton(button as WatchUi.Key) as Lang.Boolean {
 //! @return true if tapped, false otherwise
 // FIXME: tap on fenix8 not working like native (system_input__action_menu has no x1, y1, x2, y2)
 function isInActionArea(coord as Array<Numeric>) as Boolean {
-  if (Rez.Styles has :system_input__action_menu &&
+  if (Rez has :Styles && Rez.Styles has :system_input__action_menu &&
       Rez.Styles.system_input__action_menu has :x1 &&
       Rez.Styles.system_input__action_menu has :y1 &&
       Rez.Styles.system_input__action_menu has :x2 &&
