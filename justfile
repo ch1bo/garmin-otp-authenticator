@@ -8,7 +8,7 @@ device := env("DEVICE", "fenix847mm")
 test_devices := "fenix847mm fenix7xpro fenix6spro vivoactive4 vivoactive3 venu3 venusq2m instinct2"
 
 # Connect IQ SDK to set up, also used on CI
-sdk_version := "8.2.3"
+sdk_version := "9.3.1"
 
 # Developer key to sign builds with
 key := "signing-key.der"
