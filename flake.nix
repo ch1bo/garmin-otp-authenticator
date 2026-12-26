@@ -6,12 +6,15 @@
   outputs = { self, nixpkgs }:
     let
       system = "x86_64-linux";
-      pkgs = nixpkgs.legacyPackages.${system};
+      pkgs = import nixpkgs {
+        inherit system;
+        config.allowUnfreePredicate = pkg: nixpkgs.lib.getName pkg == "connectiq-sdk";
+      };
       connectiq = pkgs.callPackage ./nix/connectiq.nix { };
     in
     {
       packages.${system} = {
-        inherit (connectiq) ciq-tools connect-iq-sdk-manager;
+        inherit (connectiq) ciq-tools connectiq-sdk connect-iq-sdk-manager;
         default = connectiq.ciq-tools;
       };
 
@@ -26,10 +29,9 @@
           pkgs.imagemagick
         ];
         shellHook = ''
-          # Use SDKs and devices from a project-local .Garmin/, if present
-          if [ -d "$PWD/.Garmin" ]; then
-            export CIQ_USER_HOME="$PWD"
-          fi
+          # Keep devices, simulator settings and logs in the project directory
+          export CIQ_USER_HOME="$PWD"
+          export CIQ_LOG_DIR="$PWD/build"
           # Welcome banner with the most important commands, see justfile
           if [ -z "''${CI:-}" ] && [ -f "$PWD/justfile" ]; then
             just >&2

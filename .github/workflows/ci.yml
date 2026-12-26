@@ -26,28 +26,29 @@ jobs:
             experimental-features = nix-command flakes
 
       - name: Set up dev shell
-        id: devshell
-        run: |
-          echo "sdk-version=$(nix develop --command just --evaluate sdk_version)" >> "$GITHUB_OUTPUT"
+        run: nix develop --command true
 
-      - name: Restore Connect IQ SDK and devices
-        id: connectiq-cache
+      # Not all of .Garmin/ConnectIQ, which also contains the login token
+      - name: Restore Connect IQ devices
+        id: devices-cache
         uses: actions/cache@v6
         with:
-          path: ~/.Garmin/ConnectIQ
-          key: connectiq-${{ steps.devshell.outputs.sdk-version }}-${{ hashFiles('manifest.xml') }}
-          restore-keys: connectiq-${{ steps.devshell.outputs.sdk-version }}-
+          path: |
+            .Garmin/ConnectIQ/Devices
+            .Garmin/ConnectIQ/Fonts
+          key: connectiq-devices-${{ hashFiles('manifest.xml') }}
+          restore-keys: connectiq-devices-
 
       # Downloading devices requires a Garmin account. Note that this also
       # accepts the Connect IQ SDK license agreement on behalf of that account.
-      - name: Download Connect IQ SDK and devices
-        if: steps.connectiq-cache.outputs.cache-hit != 'true'
+      - name: Download Connect IQ devices
+        if: steps.devices-cache.outputs.cache-hit != 'true'
         env:
           GARMIN_USERNAME: ${{ secrets.GARMIN_USERNAME }}
           GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
         run: |
           if [ -z "$GARMIN_USERNAME" ] || [ -z "$GARMIN_PASSWORD" ]; then
-            echo "::error::Secrets GARMIN_USERNAME and GARMIN_PASSWORD are needed to download the Connect IQ SDK and devices"
+            echo "::error::Secrets GARMIN_USERNAME and GARMIN_PASSWORD are needed to download the Connect IQ devices"
             exit 1
           fi
           nix develop --command just setup
@@ -69,7 +70,5 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: logs
-          path: |
-            build/test_*.log
-            ~/.cache/ciq-nix/run/*.log
+          path: build/*.log
           if-no-files-found: ignore

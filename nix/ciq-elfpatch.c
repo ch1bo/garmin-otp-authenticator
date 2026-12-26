@@ -1,16 +1,12 @@
-/* ciq-elfpatch: minimal ELF64 tweaks needed to run the Connect IQ simulator
- * against nix-provided libraries.
+/* ciq-elfpatch: hide symbols the Connect IQ simulator embeds and exports, so
+ * it can run against nix-provided libraries.
  *
- *   ciq-elfpatch hide FILE PREFIX...
+ *   ciq-elfpatch FILE PREFIX...
  *     Rename all *defined* dynamic symbols starting with one of the prefixes
  *     (first character becomes 'Q'), so they stop interposing the symbols of
  *     shared libraries. The simulator statically embeds and exports old copies
  *     of FreeType, libpng and libjpeg; without this, e.g. the nix libfreetype
  *     calls into the simulator's FreeType internals and crashes.
- *
- *   ciq-elfpatch undefined FILE PREFIX...
- *     Print all *undefined* dynamic symbols starting with one of the prefixes,
- *     used to generate stubs for libraries not available in nixpkgs anymore.
  */
 #include <elf.h>
 #include <fcntl.h>
@@ -28,26 +24,24 @@ static int has_prefix(const char *name, int nprefixes, char **prefixes) {
 }
 
 int main(int argc, char **argv) {
-  if (argc < 4 || (strcmp(argv[1], "hide") && strcmp(argv[1], "undefined"))) {
-    fprintf(stderr, "usage: %s hide|undefined FILE PREFIX...\n", argv[0]);
+  if (argc < 3) {
+    fprintf(stderr, "usage: %s FILE PREFIX...\n", argv[0]);
     return 2;
   }
-  int hide = strcmp(argv[1], "hide") == 0;
-  int fd = open(argv[2], hide ? O_RDWR : O_RDONLY);
+  int fd = open(argv[1], O_RDWR);
   struct stat st;
   if (fd < 0 || fstat(fd, &st) < 0) {
-    perror(argv[2]);
+    perror(argv[1]);
     return 1;
   }
-  unsigned char *m = mmap(NULL, st.st_size, PROT_READ | (hide ? PROT_WRITE : 0),
-                          MAP_SHARED, fd, 0);
+  unsigned char *m = mmap(NULL, st.st_size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
   if (m == MAP_FAILED) {
     perror("mmap");
     return 1;
   }
   Elf64_Ehdr *eh = (Elf64_Ehdr *)m;
   if (memcmp(eh->e_ident, ELFMAG, SELFMAG) || eh->e_ident[EI_CLASS] != ELFCLASS64) {
-    fprintf(stderr, "%s: not an ELF64 file\n", argv[2]);
+    fprintf(stderr, "%s: not an ELF64 file\n", argv[1]);
     return 1;
   }
 
@@ -60,18 +54,13 @@ int main(int argc, char **argv) {
     char *strtab = (char *)(m + sh[sh[i].sh_link].sh_offset);
     for (size_t j = 1; j < sh[i].sh_size / sizeof(Elf64_Sym); j++) {
       char *name = strtab + syms[j].st_name;
-      if (!has_prefix(name, argc - 3, argv + 3))
-        continue;
-      if (!hide && syms[j].st_shndx == SHN_UNDEF) {
-        puts(name);
-      } else if (hide && syms[j].st_shndx != SHN_UNDEF) {
+      if (syms[j].st_shndx != SHN_UNDEF && has_prefix(name, argc - 2, argv + 2)) {
         name[0] = 'Q';
         renamed++;
       }
     }
   }
-  if (hide)
-    fprintf(stderr, "ciq-elfpatch: renamed %d symbols in %s\n", renamed, argv[2]);
+  fprintf(stderr, "ciq-elfpatch: renamed %d symbols in %s\n", renamed, argv[1]);
   munmap(m, st.st_size);
   close(fd);
   return 0;

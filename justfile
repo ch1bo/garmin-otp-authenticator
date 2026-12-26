@@ -7,9 +7,6 @@ device := env("DEVICE", "fenix847mm")
 # Special or representative devices to test on, see README.md
 test_devices := "fenix847mm fenix7xpro fenix6spro vivoactive4 vivoactive3 venu3 venusq2m instinct2"
 
-# Connect IQ SDK to set up, also used on CI
-sdk_version := "9.3.1"
-
 # Developer key to sign builds with
 key := "signing-key.der"
 
@@ -19,12 +16,9 @@ monkeyc := "monkeyc -O3pz -w -y " + key + " -f monkey.jungle"
 [private]
 [script("bash")]
 default:
-    if sdk=$(ciq sdk 2>/dev/null); then
-      [[ ${sdk##*/} =~ ^connectiq-sdk-[a-z]+-([0-9.]+)- ]] && sdk=${BASH_REMATCH[1]}
-      [[ $sdk == "{{ sdk_version }}" ]] || sdk="$sdk (CI uses {{ sdk_version }})"
-      echo "Connect IQ SDK $sdk, device {{ device }} (change with DEVICE=<id>)"
-    else
-      echo "No Connect IQ SDK found, set up with: just setup"
+    echo "Connect IQ SDK $(<"$(ciq sdk)/bin/version.txt"), device {{ device }} (change with DEVICE=<id>)"
+    if [[ ! -d ${CIQ_USER_HOME:-$HOME}/.Garmin/ConnectIQ/Devices/{{ device }} ]]; then
+      echo "Device {{ device }} not downloaded yet, set up with: just setup"
     fi
     {{ just_executable() }} --list --unsorted
     echo "Without a display, e.g. via SSH: ciq-headless just test"
@@ -57,11 +51,10 @@ start-all *devices=test_devices:
 release:
     {{ monkeyc }} -e -r -o build/authenticator-$(git describe HEAD --always).iq
 
-# Accept SDK license, log in, download SDK and devices
-setup version=sdk_version: && devices
+# Accept SDK license, log in and download devices
+setup: && devices
     connect-iq-sdk-manager agreement accept
     connect-iq-sdk-manager login
-    connect-iq-sdk-manager sdk set {{ version }}
 
 # Download the devices in manifest.xml
 devices:

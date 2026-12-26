@@ -95,27 +95,26 @@ requirement).
 The development environment is a [nix](https://nixos.org) dev shell, entered
 with `nix develop` or automatically using [direnv](https://direnv.net). It
 provides [just](https://just.systems) to run the most important commands, which
-are listed when entering the dev shell or running `just`, and wrappers for the
-Connect IQ SDK tools (`monkeyc`, `monkeydo`, `simulator`, ...).
+are listed when entering the dev shell or running `just`, and the Connect IQ
+SDK tools (`monkeyc`, `monkeydo`, `simulator`, ...). The SDK version is set in
+[nix/connectiq.nix](nix/connectiq.nix).
 
-The SDK and device files themselves are not part of the dev shell, as
-downloading them requires accepting Garmin's license agreement and (for
-devices) a Garmin account. They are kept in `.Garmin/` of the working
-directory if it exists, or `~/.Garmin` otherwise, and are managed with
-`connect-iq-sdk-manager`. To accept the license agreement, log in and download
-the SDK version used on CI and the devices in `manifest.xml`, run:
+Device files are not part of the dev shell, as downloading them requires a
+Garmin account. They are kept in `.Garmin/` of the project directory, along
+with simulator settings, and are managed with `connect-iq-sdk-manager`. To
+accept Garmin's license agreement, log in and download the devices in
+`manifest.xml`, run:
 
 ```
 just setup
 ```
 
 Logging in uses a browser, or `GARMIN_USERNAME` and `GARMIN_PASSWORD` if set.
-After changes to `manifest.xml`, `just devices` downloads new devices. The
-tools use the current SDK as set by `connect-iq-sdk-manager sdk set <version>`,
-or the one at `CIQ_SDK=<path>`.
+After changes to `manifest.xml`, `just devices` downloads new devices.
 
 Then, `just start` runs the app on the simulator (started in the background if
-not running already) and `just test` runs the unit tests. Both use a default
+not running already, logging to `build/`) and `just test` runs the unit tests.
+Both use a default
 device, which can be changed per command, e.g. `just test venu3`, or with
 `DEVICE=<device name in manifest>`.
 
@@ -123,10 +122,11 @@ To run without a display, e.g. on CI, `ciq-headless` runs a command with a
 virtual X display, e.g. `ciq-headless just test`. Use `xdotool` and `import
 -window root screenshot.png` to interact with the simulator there.
 
-The SDK is made for Ubuntu and uses libraries not available in nixpkgs anymore.
-Hence, its native executables are patched on first use into
-`~/.cache/ciq-nix/`, see [nix/ciq.sh](nix/ciq.sh) for details. As a
-consequence, OAuth and web requests do not work in the simulator.
+The SDK is made for Ubuntu, so its native executables are patched to use
+libraries from nixpkgs when building it, see
+[nix/connectiq.nix](nix/connectiq.nix). As the tools expect to write into the
+SDK, they run from a view of it in `.Garmin/ConnectIQ/Sdks/`, see
+[nix/ciq.sh](nix/ciq.sh).
 
 ### Testing
 

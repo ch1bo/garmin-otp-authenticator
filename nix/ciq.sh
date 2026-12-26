@@ -1,28 +1,16 @@
 # Multi-call wrapper to run the Garmin Connect IQ SDK tools from nix.
 #
-# The SDK is built for Ubuntu: its scripts need /usr/bin/env and its native
-# executables (simulator, shell, monkeymotion) need an FHS dynamic loader and
-# libraries which are not in nixpkgs anymore (webkit2gtk-4.0, libsoup-2.4).
-# Hence, tools are run from a "prepared" copy of the SDK's bin/ directory with
-# patched executables, which is created on first use for each SDK version.
+# The SDK at $CIQ_SDK is patched to work with nix (see connectiq.nix), this
+# sets up the environment of its tools and manages a simulator running in
+# the background.
 #
 # Usage: ciq COMMAND [ARGS...], or via a symlink named like the COMMAND.
 #
 # Configuration via environment variables:
 #   CIQ_USER_HOME  directory containing .Garmin/ (default: $HOME)
-#   CIQ_SDK        SDK directory to use (default: current SDK as configured in
-#                  .Garmin/ConnectIQ/current-sdk.cfg, or the newest installed)
-#   CIQ_CACHE_DIR  where prepared SDKs are kept (default: ~/.cache/ciq-nix)
+#   CIQ_LOG_DIR    where simulator logs are written (default: ~/.local/state/ciq)
 
-# Embedded copies of FreeType, libpng and libjpeg exported by the simulator.
-EMBEDDED_PREFIXES=(FT_ TT_ png_ jpeg_ jinit_ jcopy_ jzero_ jround_ jdiv_)
-# Functions of webkit2gtk-4.0, javascriptcoregtk-4.0 and libsoup-2.4, which
-# get stubbed. Only used for OAuth and web requests in the simulator.
-STUBBED_PREFIXES=(webkit_ jsc_ JS soup_)
-STUBBED_LIBRARIES=(libwebkit2gtk-4.0.so.37 libjavascriptcoregtk-4.0.so.18 libsoup-2.4.so.1)
-
-CACHE_DIR="${CIQ_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/ciq-nix}"
-RUN_DIR="$CACHE_DIR/run"
+LOG_DIR="${CIQ_LOG_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/ciq}"
 
 die() {
   echo "ciq: $*" >&2
@@ -34,105 +22,13 @@ usage() {
 Usage: ciq COMMAND [ARGS...]
 
 Commands:
-  sdk                  print the SDK directory in use
-  prepare              prepare the SDK for use with nix (done automatically)
+  sdk                  print the SDK directory
   connectiq            start the simulator in the background, if not running
-  simulator            run the simulator in the foreground
   headless CMD...      run CMD with a virtual X display (also: ciq-headless)
-  TOOL [ARGS...]       run any other SDK tool, e.g. monkeyc or monkeydo
+  TOOL [ARGS...]       run an SDK tool, e.g. monkeyc, monkeydo or simulator
 
-Environment: CIQ_USER_HOME, CIQ_SDK, CIQ_CACHE_DIR (see $0)
+Environment: CIQ_USER_HOME, CIQ_LOG_DIR (see $0)
 EOF
-}
-
-garmin_dir() {
-  echo "${CIQ_USER_HOME:-$HOME}/.Garmin/ConnectIQ"
-}
-
-sdk_dir() {
-  if [[ -n "${CIQ_SDK:-}" ]]; then
-    echo "${CIQ_SDK%/}"
-    return
-  fi
-  local dir current newest
-  dir=$(garmin_dir)
-  if [[ -f "$dir/current-sdk.cfg" ]]; then
-    current=$(<"$dir/current-sdk.cfg")
-    current=${current%/}
-    # Might have been configured on another machine or in a container
-    if [[ -d "$current" ]]; then
-      echo "$current"
-      return
-    elif [[ -d "$dir/Sdks/${current##*/}" ]]; then
-      echo "$dir/Sdks/${current##*/}"
-      return
-    fi
-  fi
-  newest=$(find "$dir/Sdks" -mindepth 1 -maxdepth 1 -type d -name 'connectiq-sdk-*' 2>/dev/null | sort -V | tail -n 1)
-  [[ -n "$newest" ]] || die "no SDK found in $dir/Sdks, download one using: connect-iq-sdk-manager sdk set <version>"
-  echo "$newest"
-}
-
-is_elf() {
-  local magic=""
-  [[ -f "$1" ]] || return 1
-  LC_ALL=C read -r -n 4 magic <"$1" || true
-  [[ "$magic" == $'\x7fELF' ]]
-}
-
-# Create (if needed) and print a directory mirroring the SDK, where native
-# executables use nix-provided libraries and stubs for unavailable ones.
-prepare() {
-  local sdk prepared stamp tmp file name soname
-  sdk=$(sdk_dir)
-  [[ -d "$sdk/bin" ]] || die "not an SDK directory: $sdk"
-  prepared="$CACHE_DIR/${sdk##*/}"
-  # Re-prepare whenever the SDK location or the nix environment changes
-  stamp="$sdk $CIQ_INTERPRETER $CIQ_LIBRARY_PATH"
-  if [[ -f "$prepared/.stamp" && "$(<"$prepared/.stamp")" == "$stamp" ]]; then
-    echo "$prepared"
-    return
-  fi
-
-  echo "ciq: preparing $sdk in $prepared" >&2
-  mkdir -p "$CACHE_DIR"
-  tmp=$(mktemp -d "$CACHE_DIR/.prepare.XXXXXX")
-  mkdir "$tmp/bin" "$tmp/lib"
-  if [[ -e "$sdk/share" ]]; then
-    ln -s "$sdk/share" "$tmp/share"
-  fi
-  for file in "$sdk"/bin/*; do
-    name=${file##*/}
-    if is_elf "$file"; then
-      cp "$file" "$tmp/bin/$name"
-      chmod u+wx "$tmp/bin/$name"
-      ciq-elfpatch hide "$tmp/bin/$name" "${EMBEDDED_PREFIXES[@]}" 2>/dev/null
-      patchelf \
-        --set-interpreter "$CIQ_INTERPRETER" \
-        --set-rpath "$prepared/lib:$CIQ_LIBRARY_PATH" \
-        "$tmp/bin/$name"
-      ciq-elfpatch undefined "$tmp/bin/$name" "${STUBBED_PREFIXES[@]}" >>"$tmp/stubbed-symbols"
-    else
-      # Scripts locate their jars etc. relative to themselves
-      ln -s "$file" "$tmp/bin/$name"
-    fi
-  done
-
-  {
-    cat <<'EOF'
-#include <stdio.h>
-#define STUB(f) void *f(void) { fprintf(stderr, "ciq: called stub " #f "\n"); return 0; }
-EOF
-    sort -u "$tmp/stubbed-symbols" | sed 's/.*/STUB(&)/'
-  } >"$tmp/stubs.c"
-  for soname in "${STUBBED_LIBRARIES[@]}"; do
-    cc -shared -fPIC -o "$tmp/lib/$soname" -Wl,-soname,"$soname" "$tmp/stubs.c"
-  done
-
-  echo "$stamp" >"$tmp/.stamp"
-  rm -rf "$prepared"
-  mv -T "$tmp" "$prepared"
-  echo "$prepared"
 }
 
 # Environment for running SDK tools
@@ -148,38 +44,57 @@ setup_env() {
   export XDG_DATA_DIRS="$CIQ_XDG_DATA_DIRS${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
 }
 
-run_tool() {
-  local tool=$1 prepared
-  shift
-  prepared=$(prepare)
-  [[ -e "$prepared/bin/$tool" ]] || die "no such SDK tool: $tool"
-  setup_env
-  if is_elf "$prepared/bin/$tool"; then
-    exec "$prepared/bin/$tool" "$@"
-  else
-    exec "$BASH" "$prepared/bin/$tool" "$@"
+# The SDK tools expect to write into the SDK, e.g. monkeyc generates
+# bin/default.jungle for the devices in use. Hence, they are run from a
+# writable view of $CIQ_SDK in .Garmin/ with symlinks to it, except for
+# monkeybrains.jar, which is copied as Java resolves its real location.
+sdk_view() {
+  local sdks view tmp f
+  sdks="${CIQ_USER_HOME:-$HOME}/.Garmin/ConnectIQ/Sdks"
+  view="$sdks/${CIQ_SDK##*/}"
+  if [[ ! -d "$view" ]]; then
+    mkdir -p "$sdks"
+    # Views of previously used SDKs from nix
+    find "$sdks" -mindepth 1 -maxdepth 1 -name '????????????????????????????????-connectiq-sdk-*' -exec rm -rf {} +
+    tmp=$(mktemp -d "$sdks/.view.XXXXXX")
+    for f in "$CIQ_SDK"/*; do
+      [[ "${f##*/}" == bin ]] || ln -s "$f" "$tmp/"
+    done
+    mkdir "$tmp/bin"
+    for f in "$CIQ_SDK"/bin/*; do
+      if [[ "${f##*/}" == monkeybrains.jar ]]; then
+        cp "$f" "$tmp/bin/"
+      else
+        ln -s "$f" "$tmp/bin/"
+      fi
+    done
+    # Another ciq might have been faster
+    mv -T "$tmp" "$view" 2>/dev/null || rm -rf "$tmp"
   fi
+  echo "$view"
 }
 
-simulator_pidfile() {
-  echo "$RUN_DIR/simulator${DISPLAY:-}.pid"
+run_tool() {
+  local tool=$1 view
+  shift
+  [[ -f "$CIQ_SDK/bin/$tool" && -x "$CIQ_SDK/bin/$tool" ]] || die "no such SDK tool: $tool"
+  view=$(sdk_view)
+  setup_env
+  exec "$view/bin/$tool" "$@"
 }
 
-# Print the pid of the simulator started on this $DISPLAY, if still running
+# Print the pid of a simulator running on this $DISPLAY
 simulator_pid() {
-  local pidfile pid
-  pidfile=$(simulator_pidfile)
-  [[ -f "$pidfile" ]] || return 1
-  pid=$(<"$pidfile")
-  [[ "$(readlink "/proc/$pid/exe" 2>/dev/null)" == */bin/simulator ]] || return 1
-  echo "$pid"
-}
-
-run_simulator() {
-  mkdir -p "$RUN_DIR"
-  # Same pid after exec
-  echo $$ >"$(simulator_pidfile)"
-  run_tool simulator "$@"
+  local exe pid
+  while read -r exe; do
+    pid=${exe#/proc/}
+    pid=${pid%/exe}
+    if tr '\0' '\n' <"/proc/$pid/environ" 2>/dev/null | grep -qxF "DISPLAY=${DISPLAY:-}"; then
+      echo "$pid"
+      return
+    fi
+  done < <(find /proc -mindepth 2 -maxdepth 2 -name exe -lname "$CIQ_SDK/bin/simulator" 2>/dev/null)
+  return 1
 }
 
 # Whether a process has a listening TCP socket
@@ -197,15 +112,16 @@ listening() {
 # Start a simulator in the background, unless one is running on this
 # $DISPLAY, and wait until it accepts connections from monkeydo.
 start_simulator() {
-  local log pid
+  local display log pid
   if simulator_pid >/dev/null; then
     return
   fi
   [[ -n "${DISPLAY:-}" ]] || die "no DISPLAY to start the simulator on, use: ciq-headless COMMAND"
-  prepare >/dev/null
-  mkdir -p "$RUN_DIR"
-  log="$RUN_DIR/simulator${DISPLAY:-}.log"
-  echo "ciq: starting simulator on display ${DISPLAY:-<none>}, logging to $log" >&2
+  # One log per display, e.g. simulator-0.log for :0
+  display=${DISPLAY#:}
+  log="$LOG_DIR/simulator-${display//[^[:alnum:].]/-}.log"
+  mkdir -p "$LOG_DIR"
+  echo "ciq: starting simulator on display $DISPLAY, logging to $log" >&2
   # New session to keep running when e.g. just gets interrupted
   setsid "$(readlink -f "${BASH_SOURCE[0]}")" simulator >"$log" 2>&1 </dev/null &
   pid=$!
@@ -261,10 +177,8 @@ fi
 
 case "$cmd" in
 help | -h | --help) usage ;;
-sdk) sdk_dir ;;
-prepare) prepare ;;
+sdk) echo "$CIQ_SDK" ;;
 connectiq) start_simulator ;;
-simulator) run_simulator "$@" ;;
 headless | ciq-headless) headless "$@" ;;
 *) run_tool "$cmd" "$@" ;;
 esac
