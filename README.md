@@ -150,6 +150,8 @@ or representative:
 To run the unit tests on all of these, use `just test-all`, and `just start-all`
 to test them manually in sequence. To advance from one device to the next in
 the manual test, the widget must stop gracefully, e.g. using the back button.
+As the simulator sometimes hangs while loading an app, `just test` retries
+with a new simulator (`ciq stop` stops it) when tests do not finish.
 
 On GitHub, unit tests run on these devices and the app is built for all
 devices on pushes to master and pull requests. Downloading the SDK and devices

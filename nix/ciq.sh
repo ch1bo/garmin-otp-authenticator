@@ -24,6 +24,7 @@ Usage: ciq COMMAND [ARGS...]
 Commands:
   sdk                  print the SDK directory
   connectiq            start the simulator in the background, if not running
+  stop                 stop the simulator started by connectiq
   headless CMD...      run CMD with a virtual X display (also: ciq-headless)
   TOOL [ARGS...]       run an SDK tool, e.g. monkeyc, monkeydo or simulator
 
@@ -135,11 +136,16 @@ start_simulator() {
   die "simulator not ready after 30 seconds, see $log"
 }
 
+# Stop the simulator running on this $DISPLAY, if any
 stop_simulator() {
   local pid
-  if pid=$(simulator_pid); then
-    kill "$pid"
-  fi
+  pid=$(simulator_pid) || return 0
+  kill "$pid"
+  for _ in $(seq 50); do
+    kill -0 "$pid" 2>/dev/null || return 0
+    sleep 0.1
+  done
+  kill -9 "$pid" 2>/dev/null || true
 }
 
 # Run a command with DISPLAY set to a virtual X server, stopping it and any
@@ -179,6 +185,7 @@ case "$cmd" in
 help | -h | --help) usage ;;
 sdk) echo "$CIQ_SDK" ;;
 connectiq) start_simulator ;;
+stop) stop_simulator ;;
 headless | ciq-headless) headless "$@" ;;
 *) run_tool "$cmd" "$@" ;;
 esac

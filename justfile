@@ -29,11 +29,21 @@ start device=device: (build device)
     monkeydo build/authenticator_{{ device }}.prg {{ device }}
 
 # Run all or one unit test on the simulator
+[script("bash")]
 test device=device name="":
+    set -euo pipefail
     {{ monkeyc }} --unit-test -d {{ device }} -o build/authenticator_{{ device }}_test.prg
-    connectiq
-    monkeydo build/authenticator_{{ device }}_test.prg {{ device }} -t {{ name }} | tee build/test_{{ device }}.log
-    grep -q '^PASSED' build/test_{{ device }}.log
+    log=build/test_{{ device }}.log
+    # The simulator sometimes hangs loading an app, so retry with a new one
+    for attempt in 1 2 3; do
+      connectiq
+      timeout 90 monkeydo build/authenticator_{{ device }}_test.prg {{ device }} -t {{ name }} | tee "$log" || true
+      if grep -q '^PASSED' "$log"; then exit 0; fi
+      if grep -q '^FAILED' "$log"; then exit 1; fi
+      echo "Tests did not finish (attempt $attempt), restarting the simulator" >&2
+      ciq stop
+    done
+    exit 1
 
 # Build the app, passing args to monkeyc
 build device=device *args:
