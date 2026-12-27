@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: cachix/install-nix-action@v32
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      - name: Set up dev shell
+        run: nix develop --command true
+
+      # Not all of .Garmin/ConnectIQ, which also contains the login token
+      - name: Restore Connect IQ devices
+        id: devices-cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            .Garmin/ConnectIQ/Devices
+            .Garmin/ConnectIQ/Fonts
+          key: connectiq-devices-${{ hashFiles('manifest.xml') }}
+          restore-keys: connectiq-devices-
+
+      # Downloading devices requires a Garmin account. Note that this also
+      # accepts the Connect IQ SDK license agreement on behalf of that account.
+      - name: Download Connect IQ devices
+        if: steps.devices-cache.outputs.cache-hit != 'true'
+        env:
+          GARMIN_USERNAME: ${{ secrets.GARMIN_USERNAME }}
+          GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
+        run: |
+          if [ -z "$GARMIN_USERNAME" ] || [ -z "$GARMIN_PASSWORD" ]; then
+            echo "::error::Secrets GARMIN_USERNAME and GARMIN_PASSWORD are needed to download the Connect IQ devices"
+            exit 1
+          fi
+          nix develop --command just setup
+
+      # The real key is not available on CI, so builds are for testing only
+      - name: Generate throwaway signing key
+        run: |
+          openssl genrsa -out signing-key.pem 4096
+          openssl pkcs8 -topk8 -nocrypt -inform PEM -outform DER -in signing-key.pem -out signing-key.der
+
+      - name: Unit tests on representative devices
+        run: nix develop --command ciq-headless just test-all
+
+      - name: Build for all devices
+        run: nix develop --command just release
+
+      - name: Upload logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: logs
+          path: build/*.log
+          if-no-files-found: ignore

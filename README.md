@@ -92,30 +92,46 @@ requirement).
 
 ## Development
 
-Due to very old libraries used in the Garmin SDK, notably in the simulator,
-modern Linux distributions and especially NixOS is hard to support. Thus, the
-current "best" practice is to use an Ubuntu docker image like [this
-one](https://github.com/kalemena/docker-connectiq), onto which I only needed to
-add `make` to get a docker image for my workflow:
+The development environment is a [nix](https://nixos.org) dev shell, entered
+with `nix develop` or automatically using [direnv](https://direnv.net). It
+provides [just](https://just.systems) to run the most important commands, which
+are listed when entering the dev shell or running `just`, and the Connect IQ
+SDK tools (`monkeyc`, `monkeydo`, `simulator`, ...). The SDK version is set in
+[nix/connectiq.nix](nix/connectiq.nix).
+
+Device files are not part of the dev shell, as downloading them requires a
+Garmin account. They are kept in `.Garmin/` of the project directory, along
+with simulator settings, and are managed with `connect-iq-sdk-manager`. To
+accept Garmin's license agreement, log in and download the devices in
+`manifest.xml`, run:
 
 ```
-docker build . -t connectiq
-./run-in-docker.sh
-developer@c2efd41df61f$ make start
+just setup
 ```
 
-The docker container uses the SDKs and Device files from the `.Garmin/` working
-directory. To check for new and download SDK packages, launch `sdkmanager` from
-within the docker container. Also, for some tasks the Garmin IDE is helpful,
-available in the `eclipse` of the docker container.
+Logging in uses a browser, or `GARMIN_USERNAME` and `GARMIN_PASSWORD` if set.
+After changes to `manifest.xml`, `just devices` downloads new devices.
 
-While a default device is defined in `Makefile`, one can select the device to
-run tests for or start the simulator on with `DEVICE=<device name in manifest>`.
+Then, `just start` runs the app on the simulator (started in the background if
+not running already, logging to `build/`) and `just test` runs the unit tests.
+Both use a default
+device, which can be changed per command, e.g. `just test venu3`, or with
+`DEVICE=<device name in manifest>`.
+
+To run without a display, e.g. on CI, `ciq-headless` runs a command with a
+virtual X display, e.g. `ciq-headless just test`. Use `xdotool` and `import
+-window root screenshot.png` to interact with the simulator there.
+
+The SDK is made for Ubuntu, so its native executables are patched to use
+libraries from nixpkgs when building it, see
+[nix/connectiq.nix](nix/connectiq.nix). As the tools expect to write into the
+SDK, they run from a view of it in `.Garmin/ConnectIQ/Sdks/`, see
+[nix/ciq.sh](nix/ciq.sh).
 
 ### Testing
 
-The codebase contains tests about the logic which can be run with `make test`,
-while the interface needs to be tested manually with the simulator using `make
+The codebase contains tests about the logic which can be run with `just test`,
+while the interface needs to be tested manually with the simulator using `just
 start`.
 
 Testing with all supported devices on every change is obviously infeasible, but
@@ -131,12 +147,31 @@ or representative:
 - `venusq2m`: rectangular shape
 - `instinct2`: semi-octagon shape with subscreen, black-white screen
 
-To run all of these in sequence, use `./run-in-docker.sh ./test-all.sh`. To
-advance from one device to the next in the manual test, the widget must stop
-gracefully, e.g. using the back button.
+To run the unit tests on all of these, use `just test-all`, and `just start-all`
+to test them manually in sequence. To advance from one device to the next in
+the manual test, the widget must stop gracefully, e.g. using the back button.
+As the simulator sometimes hangs while loading an app, `just test` retries
+with a new simulator (`ciq stop` stops it) when tests do not finish.
+
+On GitHub, unit tests run on these devices and the app is built for all
+devices on pushes to master and pull requests. Downloading the SDK and devices
+requires the `GARMIN_USERNAME` and `GARMIN_PASSWORD` secrets, unless they are
+cached already.
 
 [Full list](https://developer.garmin.com/connect-iq/compatible-devices/) of
 devices and their capabilities
+
+### Todo
+
+- [x] Replace docker with a nix dev shell running a patched SDK, managed with
+  `connect-iq-sdk-manager`
+- [x] Start the simulator in the background (`connectiq`) or without a display
+  (`ciq-headless`)
+- [x] Let `make test` fail on failing tests
+- [x] GitHub CI running unit tests on representative devices and building for
+  all devices
+- [x] Convert the `Makefile` and `test-all.sh` to a justfile, with a dev shell
+  hook presenting the most important commands
 
 ## License
 
