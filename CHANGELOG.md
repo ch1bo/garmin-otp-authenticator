@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.9.0 - UNRELEASED
+
+- Add support for Fenix 9, 9 Pro and 9 Pro Solar.
+- Add support for Enduro 4 and MARQ (Gen 3).
+- Add support for Forerunner 70, 170 and 170 Music.
+- Add support for Instinct Crossover AMOLED.
+- Add support for Approach S72 43mm and 47mm.
+- Add support for D2 Mach 2 and D2 Mach 2 Pro.
+
 ## 2.8.0 - 2025-09-17
 
 - Add suport for Fenix 8 Pro.
