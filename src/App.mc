@@ -1,10 +1,52 @@
 import Toybox.Application;
+import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.System;
 import Toybox.WatchUi;
 
 var _providers as Array<Provider> = [];
 var _currentIndex = 0;
+
+const MAX_PIN_ATTEMPTS = 5;
+
+(:glance)
+function isPinEnabled() as Boolean {
+  return Application.Properties.getValue("pinEnabled") == true;
+}
+
+(:glance)
+function hasPinSet() as Boolean {
+  return Application.Storage.getValue("pin") != null;
+}
+
+function verifyPin(pin as String) as Boolean {
+  return pin.equals(Application.Storage.getValue("pin"));
+}
+
+function setPin(pin as String) as Void {
+  Application.Storage.setValue("pin", pin);
+  resetPinAttempts();
+}
+
+// Persisted so a lockout survives the app being closed and relaunched.
+function pinAttempts() as Number {
+  var attempts = Application.Storage.getValue("pinAttempts");
+  return attempts != null ? attempts : 0;
+}
+
+function incrementPinAttempts() as Number {
+  var attempts = pinAttempts() + 1;
+  Application.Storage.setValue("pinAttempts", attempts);
+  return attempts;
+}
+
+function resetPinAttempts() as Void {
+  Application.Storage.deleteValue("pinAttempts");
+}
+
+function isPinLockedOut() as Boolean {
+  return pinAttempts() >= MAX_PIN_ATTEMPTS;
+}
 
 (:glance)
 function currentProvider() as Provider? {
@@ -183,20 +225,31 @@ class App extends Application.AppBase {
   function getInitialView() {
     log(DEBUG, "App getInitialView");
     loadProviders();
-    // TODO: optional pin entry
+    if (isPinEnabled() && hasPinSet()) {
+      if (isPinLockedOut()) {
+        return [new PinLockedOutView(), new PinLockedOutDelegate()];
+      }
+      return [new PinGateView(), new PinGateDelegate()];
+    }
     return [new MainView(), new MainViewDelegate()];
   }
 
   function getGlanceView() {
     log(DEBUG, "App getGlanceView");
-    var p = loadCurrentProvider();
-    return [new WidgetGlanceView(p)];
+    var locked = isPinEnabled() && hasPinSet();
+    var p = locked ? null : loadCurrentProvider();
+    return [new WidgetGlanceView(p, locked)];
   }
 
   function onSettingsChanged() {
     log(DEBUG, "App onSettingsChanged");
     if (canImportFromSettings()) {
       askImportConfirmation();
+    }
+    // Unlock immediately if the phone disabled the PIN while locked out.
+    if (isPinLockedOut() && !isPinEnabled()) {
+      resetPinAttempts();
+      WatchUi.switchToView(new MainView(), new MainViewDelegate(), WatchUi.SLIDE_IMMEDIATE);
     }
   }
 }

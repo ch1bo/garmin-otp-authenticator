@@ -1,3 +1,4 @@
+import Toybox.Lang;
 import Toybox.System;
 import Toybox.Timer;
 import Toybox.WatchUi;
@@ -6,14 +7,19 @@ import Toybox.WatchUi;
 class WidgetGlanceView extends WatchUi.GlanceView {
   var timer_;
   var provider_;
+  var locked_;
 
-  function initialize(provider as Provider or Null) {
+  function initialize(provider as Provider or Null, locked as Boolean) {
     GlanceView.initialize();
     timer_ = new Timer.Timer();
     provider_ = provider;
+    locked_ = locked;
   }
 
   function onShow() {
+    if (locked_) {
+      return;
+    }
     var updateRate = Application.Properties.getValue("glanceRate");
     logf(DEBUG, "GlanceView onShow, update rate: $1$", [updateRate]);
     if (updateRate > 0) {
@@ -43,7 +49,11 @@ class WidgetGlanceView extends WatchUi.GlanceView {
     dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
     dc.clear();
 
-    if (provider_ == null) {
+    if (locked_) {
+      drawMain(dc, "OTP Authenticator", mainFont, mainColor, 0);
+      drawSub(dc, "Locked", Graphics.FONT_GLANCE, Graphics.COLOR_WHITE, 0);
+      return;
+    } else if (provider_ == null) {
       drawMain(dc, "OTP Authenticator", mainFont, mainColor, 0);
       drawSub(dc, "Open to start", Graphics.FONT_GLANCE, Graphics.COLOR_WHITE, 0);
       return;
