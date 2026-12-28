@@ -2,12 +2,24 @@
 <iq:manifest xmlns:iq="http://www.garmin.com/xml/connectiq" version="1">
     <iq:application entry="App" id="2d38c75cd89a4545ab02dface56df18a" launcherIcon="@Drawables.LauncherIcon" minSdkVersion="3.0.0" name="@Strings.appName" type="widget">
         <iq:products>
+            <iq:product id="approachs50"/>
+            <iq:product id="approachs62"/>
             <iq:product id="approachs7042mm"/>
             <iq:product id="approachs7047mm"/>
             <iq:product id="approachs7243mm"/>
             <iq:product id="approachs7247mm"/>
+            <iq:product id="d2air"/>
+            <iq:product id="d2airx10"/>
+            <iq:product id="d2charlie"/>
+            <iq:product id="d2delta"/>
+            <iq:product id="d2deltapx"/>
+            <iq:product id="d2deltas"/>
+            <iq:product id="d2mach1"/>
             <iq:product id="d2mach2"/>
             <iq:product id="d2mach2pro"/>
+            <iq:product id="descentg1"/>
+            <iq:product id="descentg2"/>
+            <iq:product id="descentmk1"/>
             <iq:product id="descentmk2"/>
             <iq:product id="descentmk2s"/>
             <iq:product id="descentmk343mm"/>
@@ -50,6 +62,7 @@
             <iq:product id="fenix9pro51mm"/>
             <iq:product id="fenix9prosolar47mm"/>
             <iq:product id="fenix9prosolar51mm"/>
+            <iq:product id="fenixchronos"/>
             <iq:product id="fenixe"/>
             <iq:product id="fr165"/>
             <iq:product id="fr165m"/>
@@ -72,6 +85,7 @@
             <iq:product id="fr745"/>
             <iq:product id="fr935"/>
             <iq:product id="fr945"/>
+            <iq:product id="fr945lte"/>
             <iq:product id="fr955"/>
             <iq:product id="fr965"/>
             <iq:product id="fr970"/>
@@ -85,6 +99,10 @@
             <iq:product id="instinctcrossoveramoled"/>
             <iq:product id="instincte40mm"/>
             <iq:product id="instincte45mm"/>
+            <iq:product id="legacyherocaptainmarvel"/>
+            <iq:product id="legacyherofirstavenger"/>
+            <iq:product id="legacysagadarthvader"/>
+            <iq:product id="legacysagarey"/>
             <iq:product id="marq2"/>
             <iq:product id="marq2aviator"/>
             <iq:product id="marq3"/>
@@ -106,10 +124,12 @@
             <iq:product id="venu445mm"/>
             <iq:product id="venud"/>
             <iq:product id="venusq"/>
+            <iq:product id="venusq2"/>
             <iq:product id="venusq2m"/>
             <iq:product id="venusqm"/>
             <iq:product id="venux1"/>
             <iq:product id="vivoactive3"/>
+            <iq:product id="vivoactive3d"/>
             <iq:product id="vivoactive3m"/>
             <iq:product id="vivoactive3mlte"/>
             <iq:product id="vivoactive4"/>

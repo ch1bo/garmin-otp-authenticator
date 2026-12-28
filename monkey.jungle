@@ -11,8 +11,12 @@ enduro.excludeAnnotations = isBlackAndWhite;icons
 fr55.excludeAnnotations = isBlackAndWhite;icons
 fr245.excludeAnnotations = isBlackAndWhite;icons
 fr935.excludeAnnotations = isBlackAndWhite;icons
+vivoactive3d.excludeAnnotations = isBlackAndWhite;icons
+fenixchronos.excludeAnnotations = isBlackAndWhite;icons
+approachs62.excludeAnnotations = isBlackAndWhite;icons
 
 # Black and white display (and no menu icons)
+descentg1.excludeAnnotations = isColor;icons
 instinct2.excludeAnnotations = isColor;icons
 instinct2s.excludeAnnotations = isColor;icons
 instinct2x.excludeAnnotations = isColor;icons
@@ -25,16 +29,19 @@ instincte45mm.excludeAnnotations = isColor;icons
 venu2.resourcePath = $(venu2.resourcePath);resources-venu
 venu2plus.resourcePath = $(venu2plus.resourcePath);resources-venu
 venu2s.resourcePath = $(venu2s.resourcePath);resources-venu
+venusq2.resourcePath = $(venusq2.resourcePath);resources-venu
 venusq2m.resourcePath = $(venusq2m.resourcePath);resources-venu
 venu3.resourcePath = $(venu3.resourcePath);resources-venu
 venu3s.resourcePath = $(venu3s.resourcePath);resources-venu
 venux1.resourcePath = $(venux1.resourcePath);resources-venu
+d2airx10.resourcePath = $(d2airx10.resourcePath);resources-venu
 
 # Devices that do not support personality classes and need them polyfilled
 nopersonality = $(base.personality);nopersonality
 vivoactive3.personality = $(nopersonality)
 vivoactive3m.personality = $(nopersonality)
 vivoactive3mlte.personality = $(nopersonality)
+vivoactive3d.personality = $(nopersonality)
 vivoactive4.personality = $(nopersonality)
 vivoactive4s.personality = $(nopersonality)
 fenix5.personality = $(nopersonality)
@@ -43,6 +50,7 @@ fenix5x.personality = $(nopersonality)
 fenix5plus.personality = $(nopersonality)
 fenix5splus.personality = $(nopersonality)
 fenix5xplus.personality = $(nopersonality)
+fenixchronos.personality = $(nopersonality)
 venu.personality = $(nopersonality)
 venud.personality = $(nopersonality)
 venusq.personality = $(nopersonality)
@@ -56,12 +64,25 @@ fr935.personality = $(nopersonality)
 fr945.personality = $(nopersonality)
 descentmk2.personality = $(nopersonality)
 descentmk2s.personality = $(nopersonality)
+descentmk1.personality = $(nopersonality)
+approachs62.personality = $(nopersonality)
+d2air.personality = $(nopersonality)
+d2charlie.personality = $(nopersonality)
+d2delta.personality = $(nopersonality)
+d2deltapx.personality = $(nopersonality)
+d2deltas.personality = $(nopersonality)
+legacyherocaptainmarvel.personality = $(nopersonality)
+legacyherofirstavenger.personality = $(nopersonality)
+legacysagadarthvader.personality = $(nopersonality)
+legacysagarey.personality = $(nopersonality)
 # The following devices seem to have personality, but no action view, so disable nontheless
 fr55.personality = $(nopersonality)
 
 # Re-use resources-vivoactive3 for the 40x33 icon
 vivoactive3m.resourcePath = $(vivoactive3.resourcePath)
 vivoactive3mlte.resourcePath = $(vivoactive3.resourcePath)
+vivoactive3d.resourcePath = $(vivoactive3.resourcePath)
 
 # Re-use resources-instinct2 for the 62x62 bw icon
 instinct2x.resourcePath = $(instinct2.resourcePath)
+descentg1.resourcePath = $(instinct2.resourcePath)

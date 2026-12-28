@@ -8,6 +8,10 @@
 - Add support for Instinct Crossover AMOLED.
 - Add support for Approach S72 43mm and 47mm.
 - Add support for D2 Mach 2 and D2 Mach 2 Pro.
+- Add support for older devices: Approach S50 and S62, D2 Air, Air X10,
+  Charlie, Delta (S/PX) and Mach 1, Descent Mk1, G1 and G2, Fenix Chronos,
+  Forerunner 945 LTE, Venu Sq 2, Vivoactive 3 Mercedes-Benz, Captain Marvel,
+  First Avenger, Darth Vader and Rey.
 
 ## 2.8.0 - 2025-09-17
 
